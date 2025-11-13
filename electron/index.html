@@ -276,7 +276,17 @@
                 
                 <div id="cookieMessage" class="message"></div>
                 
-                <textarea id="cookieInput" placeholder="1. 访问 qoder.com 并登录&#10;2. 按 F12 打开控制台&#10;3. 在 Console 中执行: navigator.clipboard.writeText(document.cookie)&#10;4. 粘贴到这里"></textarea>
+                <div class="info-box" style="margin-bottom: 12px;">
+                    <strong>如何获取 Cookie:</strong><br>
+                    1. 访问 <a href="#" class="link" onclick="shell.openExternal('https://qoder.com'); return false;">qoder.com</a> 并登录<br>
+                    2. 按 <code>F12</code> 或 <code>Cmd+Option+I</code> 打开开发者工具<br>
+                    3. 切换到 <code>Console</code> 标签<br>
+                    4. 粘贴以下代码并回车:<br>
+                    <code style="display:block;margin-top:4px;background:#2d2d2d;color:#f8f8f2;padding:8px;border-radius:4px;">copy(document.cookie)</code>
+                    <small style="color:#666;">* 会在页面弹出窗口显示 Cookie,直接复制即可</small>
+                </div>
+                
+                <textarea id="cookieInput" placeholder="粘贴从浏览器获取的完整 Cookie..."></textarea>
                 
                 <button class="btn-primary" onclick="updateCookie()">更新 Cookie</button>
             </div>

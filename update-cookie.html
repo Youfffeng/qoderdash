@@ -139,10 +139,11 @@
             <div class="step-title">步骤 1: 获取新 Cookie</div>
             <div class="step-content">
                 1. 打开 <a href="https://qoder.com" target="_blank">qoder.com</a> 并登录<br>
-                2. 按 <code>F12</code> 打开开发者工具<br>
+                2. 按 <code>F12</code> 或 <code>Cmd+Option+I</code> 打开开发者工具<br>
                 3. 切换到 <code>Console</code> 标签<br>
                 4. 粘贴并运行以下代码：
-                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 12px; border-radius: 6px; margin-top: 8px; overflow-x: auto;"><code>navigator.clipboard.writeText(document.cookie).then(() => console.log('✅ Cookie 已复制!'));</code></pre>
+                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 12px; border-radius: 6px; margin-top: 8px; overflow-x: auto;"><code>copy(document.cookie)</code></pre>
+                <small style="color: #666;">* 使用 copy() 函数更可靠,会在页面弹窗显示 Cookie</small>
             </div>
         </div>
         
