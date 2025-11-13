@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qoder Credit Widget</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: transparent;
+            color: #00ff00;
+            padding: 20px;
+            overflow: hidden;
+        }
+        
+        .container {
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 450px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+        
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(0, 255, 0, 0.1);
+        }
+        
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        
+        .data-item.burned-display {
+            background: rgba(255, 51, 102, 0.1);
+            border: 1px solid rgba(255, 51, 102, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .progress-container {
+            margin: 16px 0;
+        }
+        
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #88ff88;
+        }
+        
+        .progress-bar-bg {
+            width: 100%;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            position: relative;
+        }
+        
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00ff00);
+            border-radius: 12px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+            position: relative;
+        }
+        
+        .progress-bar-fill.warning {
+            background: linear-gradient(90deg, #ffaa00, #ff8800);
+            box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+        }
+        
+        .progress-bar-fill.danger {
+            background: linear-gradient(90deg, #ff3366, #ff0033);
+            box-shadow: 0 0 10px rgba(255, 51, 102, 0.5);
+        }
+        
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+            font-weight: 600;
+            color: #000;
+            text-shadow: 0 0 2px rgba(255, 255, 255, 0.5);
+            white-space: nowrap;
+        }
+        
+        .label {
+            font-size: 14px;
+            color: #88ff88;
+        }
+        
+        .value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #00ff00;
+        }
+        
+        .value.highlight {
+            color: #00ff88;
+            font-size: 20px;
+            text-shadow: 0 0 8px rgba(0, 255, 136, 0.6);
+        }
+        
+        .value.burned {
+            color: #ff3366;
+            font-size: 20px;
+            font-weight: 700;
+            text-shadow: 0 0 8px rgba(255, 51, 102, 0.6);
+        }
+        
+        .timestamp {
+            font-size: 12px;
+            color: #66ff66;
+            margin-top: 12px;
+            text-align: right;
+        }
+        
+        .error {
+            background: rgba(255, 59, 48, 0.2);
+            border: 1px solid rgba(255, 59, 48, 0.5);
+            border-radius: 8px;
+            padding: 16px;
+            color: #ff3b30;
+            font-size: 14px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px 0;
+            color: #aaaaaa;
+        }
+        
+        .token-input-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .token-input-container input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: #ffffff;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .token-input-container button {
+            width: 100%;
+            background: #00d4ff;
+            border: none;
+            border-radius: 6px;
+            padding: 10px;
+            color: #000000;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .token-input-container button:hover {
+            background: #00b8e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">Qoder Credit 使用状态</div>
+        <div id="content">
+            <div class="loading">正在加载...</div>
+        </div>
+    </div>
+
+    <script>
+        // 从 URL 参数获取配置
+        const urlParams = new URLSearchParams(window.location.search);
+        const apiUrl = urlParams.get('api') || 'http://localhost:3456/api/credit'; // 默认使用本地服务
+        const urlToken = urlParams.get('token') || '';
+        const refreshInterval = parseInt(urlParams.get('interval') || '5') * 1000; // 默认5秒
+        
+        // 本地存储的令牌和历史数据
+        let savedToken = localStorage.getItem('qoder_token') || urlToken;
+        let todayStartUsed = parseInt(localStorage.getItem('qoder_today_start') || '0');
+        let lastResetDate = localStorage.getItem('qoder_last_date') || '';
+        
+        const contentDiv = document.getElementById('content');
+        
+        // 检查是否是新的一天
+        function checkNewDay() {
+            const today = new Date().toDateString();
+            if (lastResetDate !== today) {
+                lastResetDate = today;
+                todayStartUsed = 0; // 新的一天，重置起始值
+                localStorage.setItem('qoder_last_date', today);
+                localStorage.setItem('qoder_today_start', '0');
+            }
+        }
+        
+        // 检查是否需要输入令牌
+        function checkToken() {
+            // 本地 API 不需要令牌
+            if (apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1')) {
+                return true;
+            }
+            
+            if (!savedToken) {
+                contentDiv.innerHTML = `
+                    <div class="token-input-container">
+                        <input type="password" id="tokenInput" placeholder="请输入访问令牌 (Token)">
+                        <button onclick="saveToken()">保存并开始</button>
+                    </div>
+                    <div style="font-size: 12px; color: #888;">
+                        令牌将保存在本地，仅用于请求数据。
+                    </div>
+                `;
+                return false;
+            }
+            
+            return true;
+        }
+        
+        // 保存令牌
+        window.saveToken = function() {
+            const input = document.getElementById('tokenInput');
+            const token = input.value.trim();
+            if (token) {
+                localStorage.setItem('qoder_token', token);
+                savedToken = token;
+                fetchData();
+            } else {
+                alert('请输入有效的令牌');
+            }
+        };
+        
+        // 获取数据
+        async function fetchData() {
+            if (!checkToken()) return;
+            
+            try {
+                const headers = {
+                    'Content-Type': 'application/json'
+                };
+                
+                // 如果有令牌，添加到请求头
+                if (savedToken) {
+                    headers['Authorization'] = `Bearer ${savedToken}`;
+                }
+                
+                const response = await fetch(apiUrl, { headers });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const result = await response.json();
+                const data = result.data || result; // 支持包装格式 {success: true, data: {...}}
+                renderData(data);
+                
+            } catch (error) {
+                contentDiv.innerHTML = `
+                    <div class="error">
+                        <strong>请求失败</strong><br>
+                        ${error.message}<br><br>
+                        <small>请检查 API 地址和令牌是否正确</small><br>
+                        <button onclick="clearToken()" style="margin-top: 8px; padding: 6px 12px; background: rgba(255,255,255,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;">
+                            清除令牌重新输入
+                        </button>
+                    </div>
+                `;
+            }
+        }
+        
+        // 清除令牌
+        window.clearToken = function() {
+            localStorage.removeItem('qoder_token');
+            savedToken = '';
+            checkToken();
+        };
+        
+        // 渲染数据
+        function renderData(data) {
+            // 计算今天已烧
+            checkNewDay();
+            
+            const currentUsed = data.used || 0;
+            
+            // 如果是第一次记录或者重置了，保存当前使用量作为起始值
+            if (todayStartUsed === 0 || currentUsed < todayStartUsed) {
+                todayStartUsed = currentUsed;
+                localStorage.setItem('qoder_today_start', currentUsed.toString());
+            }
+            
+            const todayBurned = currentUsed - todayStartUsed;
+            
+            // 计算进度条样式
+            const percentage = data.percentage || 0;
+            let barClass = '';
+            if (percentage >= 80) {
+                barClass = 'danger';
+            } else if (percentage >= 60) {
+                barClass = 'warning';
+            }
+            
+            // 计算下次重置时间
+            const nextReset = data.nextResetAt ? formatNextReset(data.nextResetAt) : '未知';
+            
+            contentDiv.innerHTML = `
+                <div class="data-item burned-display">
+                    <span class="label" style="font-size: 16px;">🔥 今天已烧</span>
+                    <span class="value burned">${todayBurned.toLocaleString()}</span>
+                </div>
+                
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>已使用: ${data.used.toLocaleString()} credits</span>
+                        <span>${percentage}%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill ${barClass}" style="width: ${percentage}%">
+                            <span class="progress-text">${data.remaining.toLocaleString()} / ${data.total.toLocaleString()}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="timestamp">
+                    下次重置: ${nextReset} | 更新于 ${new Date().toLocaleTimeString('zh-CN')}
+                </div>
+            `;
+        }
+        
+        // 格式化下次重置时间
+        function formatNextReset(isoString) {
+            const resetDate = new Date(isoString);
+            const now = new Date();
+            const diffMs = resetDate - now;
+            
+            if (diffMs < 0) return '已过期';
+            
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            
+            if (diffDays > 0) {
+                return `${diffDays}天后`;
+            } else if (diffHours > 0) {
+                return `${diffHours}小时后`;
+            } else {
+                return '即将重置';
+            }
+        }
+        
+        // 格式化数字
+        function formatNumber(num) {
+            if (num >= 1000000) {
+                return (num / 1000000).toFixed(2) + 'M';
+            } else if (num >= 1000) {
+                return (num / 1000).toFixed(2) + 'K';
+            }
+            return num.toLocaleString();
+        }
+        
+        // 初始化
+        checkNewDay();
+        if (checkToken()) {
+            fetchData();
+            // 定时刷新（5秒）
+            setInterval(fetchData, refreshInterval);
+        }
+    </script>
+</body>
+</html>
