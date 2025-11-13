@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QoderDash</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            -webkit-app-region: drag;
+        }
+        
+        .container {
+            background: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 50px 40px 30px;
+            -webkit-app-region: drag;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .content {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+            -webkit-app-region: no-drag;
+        }
+        
+        .section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .status-indicator.running {
+            background: #28a745;
+            box-shadow: 0 0 8px #28a745;
+        }
+        
+        .status-indicator.stopped {
+            background: #dc3545;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            -webkit-app-region: no-drag;
+        }
+        
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            resize: vertical;
+            margin-bottom: 12px;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .log-container {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            line-height: 1.5;
+        }
+        
+        .log-container:empty::before {
+            content: '等待日志输出...';
+            color: #888;
+        }
+        
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #0d47a1;
+            margin-top: 12px;
+        }
+        
+        .link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .link:hover {
+            text-decoration: underline;
+        }
+        
+        .server-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+        
+        .info-item {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+        }
+        
+        .info-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        
+        .info-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 QoderDash</h1>
+            <p>Qoder 数据服务管理工具</p>
+        </div>
+        
+        <div class="content">
+            <!-- 服务控制 -->
+            <div class="section">
+                <div class="section-title">
+                    <span class="status-indicator" id="statusIndicator"></span>
+                    服务控制
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-primary" id="startBtn" onclick="startServer()">启动服务</button>
+                    <button class="btn-danger" id="stopBtn" onclick="stopServer()" disabled>停止服务</button>
+                    <button class="btn-secondary" onclick="openBrowser()">打开控制台</button>
+                </div>
+                
+                <div class="server-info">
+                    <div class="info-item">
+                        <div class="info-label">本地地址</div>
+                        <div class="info-value">localhost:3456</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">API 端点</div>
+                        <div class="info-value">/api/credit</div>
+                    </div>
+                </div>
+                
+                <div class="info-box">
+                    💡 启动服务后,可在 OBS 中使用浏览器源: 
+                    <a href="#" class="link" onclick="copyToClipboard('http://localhost:3456/obs-widget/index.html'); return false;">
+                        复制地址
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Cookie 管理 -->
+            <div class="section">
+                <div class="section-title">🍪 Cookie 管理</div>
+                
+                <div id="cookieMessage" class="message"></div>
+                
+                <textarea id="cookieInput" placeholder="1. 访问 qoder.com 并登录&#10;2. 按 F12 打开控制台&#10;3. 在 Console 中执行: navigator.clipboard.writeText(document.cookie)&#10;4. 粘贴到这里"></textarea>
+                
+                <button class="btn-primary" onclick="updateCookie()">更新 Cookie</button>
+            </div>
+            
+            <!-- 服务日志 -->
+            <div class="section">
+                <div class="section-title">📝 服务日志</div>
+                <div class="log-container" id="logContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer, shell } = require('electron');
+        
+        // 更新UI状态
+        async function updateStatus() {
+            const status = await ipcRenderer.invoke('get-server-status');
+            const indicator = document.getElementById('statusIndicator');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            
+            if (status.running) {
+                indicator.className = 'status-indicator running';
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            } else {
+                indicator.className = 'status-indicator stopped';
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            }
+        }
+        
+        // 启动服务
+        async function startServer() {
+            const result = await ipcRenderer.invoke('start-server');
+            addLog(result.message);
+            updateStatus();
+        }
+        
+        // 停止服务
+        async function stopServer() {
+            const result = await ipcRenderer.invoke('stop-server');
+            addLog(result.message);
+            updateStatus();
+        }
+        
+        // 更新 Cookie
+        async function updateCookie() {
+            const cookieInput = document.getElementById('cookieInput');
+            const messageDiv = document.getElementById('cookieMessage');
+            const cookie = cookieInput.value.trim();
+            
+            if (!cookie) {
+                showMessage('请先粘贴 Cookie', 'error');
+                return;
+            }
+            
+            const result = await ipcRenderer.invoke('update-cookie', cookie);
+            
+            if (result.success) {
+                showMessage('✅ ' + result.message, 'success');
+                cookieInput.value = '';
+                addLog('Cookie 已更新');
+            } else {
+                showMessage('❌ ' + result.message, 'error');
+            }
+        }
+        
+        // 显示消息
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('cookieMessage');
+            messageDiv.textContent = text;
+            messageDiv.className = 'message ' + type;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+        
+        // 添加日志
+        function addLog(message) {
+            const logContainer = document.getElementById('logContainer');
+            const time = new Date().toLocaleTimeString();
+            logContainer.innerHTML += `<div>[${time}] ${message}</div>`;
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        // 打开浏览器
+        function openBrowser() {
+            shell.openExternal('http://localhost:3456/api/credit');
+        }
+        
+        // 复制到剪贴板
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                addLog('地址已复制到剪贴板');
+            });
+        }
+        
+        // 监听服务日志
+        ipcRenderer.on('server-log', (event, data) => {
+            addLog(data.trim());
+        });
+        
+        ipcRenderer.on('server-error', (event, data) => {
+            addLog('❌ ' + data.trim());
+        });
+        
+        ipcRenderer.on('server-stopped', (event, code) => {
+            addLog(`服务已停止 (退出码: ${code})`);
+            updateStatus();
+        });
+        
+        // 初始化
+        updateStatus();
+        addLog('QoderDash 已启动');
+    </script>
+</body>
+</html>

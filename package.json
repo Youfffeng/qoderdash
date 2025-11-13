@@ -1,9 +1,30 @@
 {
   "name": "qoderdash",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "electron/main.js",
   "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
     "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "build": {
+    "appId": "com.qoderdash.app",
+    "productName": "QoderDash",
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "assets/icon.icns",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "files": [
+      "electron/**/*",
+      "server.js",
+      "obs-widget/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ]
   },
   "keywords": [],
   "author": "",
@@ -14,5 +35,9 @@
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "playwright-core": "^1.56.1"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.13.3"
   }
 }

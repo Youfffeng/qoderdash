@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>更新 Qoder Cookie</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .step {
+            background: #f5f7fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .step-title {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        
+        .step-content {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 13px;
+            resize: vertical;
+            margin-bottom: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .message {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        code {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 更新 Qoder Cookie</h1>
+        <p class="subtitle">当 Cookie 过期时，按以下步骤更新</p>
+        
+        <div class="step">
+            <div class="step-title">步骤 1: 获取新 Cookie</div>
+            <div class="step-content">
+                1. 打开 <a href="https://qoder.com" target="_blank">qoder.com</a> 并登录<br>
+                2. 按 <code>F12</code> 打开开发者工具<br>
+                3. 切换到 <code>Console</code> 标签<br>
+                4. 粘贴并运行以下代码：
+                <pre style="background: #2d2d2d; color: #f8f8f2; padding: 12px; border-radius: 6px; margin-top: 8px; overflow-x: auto;"><code>navigator.clipboard.writeText(document.cookie).then(() => console.log('✅ Cookie 已复制!'));</code></pre>
+            </div>
+        </div>
+        
+        <div class="step">
+            <div class="step-title">步骤 2: 粘贴新 Cookie</div>
+            <div class="step-content">
+                <textarea id="cookieInput" placeholder="粘贴从浏览器复制的完整 Cookie..."></textarea>
+            </div>
+        </div>
+        
+        <button onclick="updateCookie()">🚀 更新 Cookie</button>
+        
+        <div id="message" class="message"></div>
+    </div>
+
+    <script>
+        async function updateCookie() {
+            const cookieInput = document.getElementById('cookieInput');
+            const messageDiv = document.getElementById('message');
+            const cookie = cookieInput.value.trim();
+            
+            if (!cookie) {
+                showMessage('请先粘贴 Cookie', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:3456/api/cookie', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ cookie })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showMessage('✅ Cookie 更新成功！服务已自动刷新数据', 'success');
+                    cookieInput.value = '';
+                    
+                    // 3秒后自动刷新测试
+                    setTimeout(async () => {
+                        try {
+                            const testResponse = await fetch('http://localhost:3456/api/credit');
+                            const testData = await testResponse.json();
+                            if (testData.success) {
+                                showMessage('✅ Cookie 验证成功！当前已使用: ' + testData.data.used.toLocaleString() + ' credits', 'success');
+                            }
+                        } catch (err) {
+                            console.error('验证失败:', err);
+                        }
+                    }, 1000);
+                } else {
+                    showMessage('❌ 更新失败: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showMessage('❌ 连接服务失败，请确保服务正在运行 (localhost:3456)', 'error');
+            }
+        }
+        
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = 'message ' + type;
+            messageDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
