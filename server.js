@@ -1,13 +1,21 @@
 const express = require('express');
 const cors = require('cors');
 const { chromium } = require('playwright-core');
-require('dotenv').config();
+const path = require('path');
+
+// 支持从环境变量指定的路径加载 .env
+const dotenvPath = process.env.DOTENV_CONFIG_PATH || path.join(__dirname, '.env');
+require('dotenv').config({ path: dotenvPath });
 
 const app = express();
 const PORT = process.env.PORT || 3456;
 
 app.use(cors());
 app.use(express.json());
+
+// 提供静态文件服务
+app.use(express.static(path.join(__dirname)));
+app.use('/obs-widget', express.static(path.join(__dirname, 'obs-widget')));
 
 // 缓存数据，避免频繁抓取
 let cachedData = null;

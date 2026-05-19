@@ -2,6 +2,16 @@ const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage } = require('electr
 const path = require('path');
 const { spawn } = require('child_process');
 const fs = require('fs');
+const os = require('os');
+
+// 配置文件路径（保存在用户目录）
+const APP_DATA_DIR = path.join(os.homedir(), '.qoderdash');
+const ENV_FILE_PATH = path.join(APP_DATA_DIR, '.env');
+
+// 确保配置目录存在
+if (!fs.existsSync(APP_DATA_DIR)) {
+    fs.mkdirSync(APP_DATA_DIR, { recursive: true });
+}
 
 let mainWindow;
 let serverProcess = null;
@@ -90,7 +100,11 @@ function startServer() {
     
     serverProcess = spawn('node', [serverPath], {
         cwd: path.join(__dirname, '..'),
-        env: { ...process.env }
+        env: { 
+            ...process.env,
+            // 使用用户目录下的 .env 文件
+            DOTENV_CONFIG_PATH: ENV_FILE_PATH
+        }
     });
 
     serverProcess.stdout.on('data', (data) => {
@@ -180,12 +194,10 @@ ipcMain.handle('get-server-status', () => {
 });
 
 ipcMain.handle('update-cookie', async (event, cookie) => {
-    const envPath = path.join(__dirname, '..', '.env');
-    
     try {
         let envContent = '';
-        if (fs.existsSync(envPath)) {
-            envContent = fs.readFileSync(envPath, 'utf-8');
+        if (fs.existsSync(ENV_FILE_PATH)) {
+            envContent = fs.readFileSync(ENV_FILE_PATH, 'utf-8');
         }
         
         // 更新或添加 QODER_COOKIE
@@ -204,7 +216,7 @@ ipcMain.handle('update-cookie', async (event, cookie) => {
             lines.push(`QODER_COOKIE=${cookie}`);
         }
         
-        fs.writeFileSync(envPath, lines.join('\n'));
+        fs.writeFileSync(ENV_FILE_PATH, lines.join('\n'));
         
         // 如果服务正在运行,通知服务更新 Cookie
         if (serverProcess) {
@@ -218,11 +230,11 @@ ipcMain.handle('update-cookie', async (event, cookie) => {
                 const result = await response.json();
                 return { success: result.success, message: result.message || 'Cookie 已更新' };
             } catch (err) {
-                return { success: true, message: 'Cookie 已保存到 .env 文件 (服务未响应,请重启)' };
+                return { success: true, message: `Cookie 已保存到 ${ENV_FILE_PATH},请重启服务` };
             }
         }
         
-        return { success: true, message: 'Cookie 已保存到 .env 文件,重启服务后生效' };
+        return { success: true, message: `Cookie 已保存到 ${ENV_FILE_PATH},重启服务后生效` };
     } catch (error) {
         return { success: false, message: '保存失败: ' + error.message };
     }

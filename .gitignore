@@ -5,3 +5,7 @@ dist/
 build/
 *.dmg
 *.zip
+*.sh
+
+.DS_Store
+.qoder/
